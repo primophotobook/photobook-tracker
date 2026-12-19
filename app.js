@@ -22,7 +22,7 @@ const GUESS_REPO=location.hostname.endsWith('.github.io')?location.hostname.spli
 const PAGE_URL=location.origin+location.pathname.replace(/index\.html$/,'');
 
 let S={v:1,salt:'',brand:'Photobook Tracker',link:'',admin:null,recs:{}},sha=null;
-let A=null,view='client',editing=null,flash='',busy=false,delArm=false;
+let stageFilter=null,A=null,view='client',editing=null,flash='',busy=false,delArm=false;
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
@@ -81,7 +81,16 @@ async function persist(orders,{changed=[],removed=[],rebuild=false,raw=A.raw,tok
  sha=j.content&&j.content.sha;S=st;A={...A,raw,token,repo,orders};flash=note?note+' Clients will see it in about a minute.':'';remember();
 }
 function remember(){try{sessionStorage.setItem('pbt',JSON.stringify({k:b64(A.raw)}))}catch(e){}}
-const clientRec=o=>({name:o.name||'',item:o.item||'',stage:sg(o.stage),dates:o.dates||{},note:o.note||'',eta:o.eta||'',courier:o.courier||'',courierNo:o.courierNo||'',updated:o.updated||''});
+// Tracking pages of common couriers in the Philippines. A link typed on the order wins over these.
+const COURIERS=[['LBC','https://www.lbcexpress.com/track/'],['J&T Express','https://www.jtexpress.ph/'],['Flash Express','https://www.flashexpress.ph/'],['Ninja Van','https://www.ninjavan.co/en-ph/tracking'],['GoGo Xpress','https://www.gogoxpress.com/'],['2GO','https://www.2go.com.ph/']];
+function courierMatch(o){const c=String(o.courier||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!c)return null;return COURIERS.find(([n])=>{const k=n.toLowerCase().replace(/[^a-z0-9]/g,'');return c===k||c.startsWith(k)||k.startsWith(c)})||null}
+function courierUrl(o){
+ if(/^https:\/\//.test(o.courierLink||''))return o.courierLink;
+ const c=String(o.courier||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!c)return '';
+ const m=COURIERS.find(([n])=>{const k=n.toLowerCase().replace(/[^a-z0-9]/g,'');return c===k||c.startsWith(k)||k.startsWith(c)});
+ return m?m[1]:'';
+}
+const clientRec=o=>({name:o.name||'',item:o.item||'',stage:sg(o.stage),dates:o.dates||{},note:o.note||'',eta:o.eta||'',courier:(courierMatch(o)||[o.courier||''])[0],courierNo:o.courierNo||'',courierLink:courierUrl(o),updated:o.updated||''});
 
 // ---- views ----
 const BOOK=`<svg viewBox="0 0 420 300" role="img" aria-label="An open photobook">
@@ -107,13 +116,20 @@ function steps(r){
   return `<li class="${st}"><span class="dot">${i<cur?'✓':i+1}</span><div><b>${esc(s[0])}</b><small>${esc(sub)}</small></div></li>`}).join('')}</ol>`;
 }
 const fact=(k,v)=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`;
+function courierBox(r){
+ if(!r.courier&&!r.courierNo&&!r.courierLink)return '';
+ const link=/^https:\/\//.test(r.courierLink||'')?r.courierLink:'';
+ return `<div class="ship"><div><small>Shipped with</small><b>${esc(r.courier||'Courier')}</b>${r.courierNo?`<small>Tracking no.</small><code>${esc(r.courierNo)}</code>`:''}</div>
+<div class="row">${r.courierNo?`<button type="button" class="ghost" id="ccopy" data-no="${esc(r.courierNo)}">Copy tracking no.</button>`:''}${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Track with ${esc(r.courier||'courier')}</a>`:''}</div></div>`;
+}
 function resultView(r,code){
- const c=sg(r.stage),cour=[r.courier,r.courierNo].filter(Boolean).join(' · ');
+ const c=sg(r.stage);
  return `<section class="card" aria-live="polite"><p class="muted">Tracking no. ${esc(fmt(code))}</p>
 <h2>Hi ${esc(r.name||'there')}!</h2>
 <p class="now">Your photobook is at <b>${esc(STAGES[c][0])}</b>.</p><p>${esc(STAGES[c][1])}</p>
 ${r.note?`<p class="note">${esc(r.note)}</p>`:''}
-<dl class="facts">${r.item?fact('Order',r.item):''}${r.eta?fact('Expected',fdate(r.eta)):''}${cour?fact('Courier',cour):''}${fact('Last update',fdate(r.updated))}</dl></section>${steps(r)}`;
+${courierBox(r)}
+<dl class="facts">${r.item?fact('Order',r.item):''}${r.eta?fact('Expected',fdate(r.eta)):''}${fact('Last update',fdate(r.updated))}</dl></section>${steps(r)}`;
 }
 function clientView(){
  return `<header class="band"><div class="wrap hero"><div>
@@ -137,19 +153,36 @@ ${first?`<label class="full">Type it again<input id="pw2" type="password" autoco
 <p id="loginmsg" class="msg full" role="status"></p>
 <div class="row full"><button type="submit">${first?'Set up':'Unlock'}</button><button type="button" class="ghost" id="back">Back to tracking</button></div></form></main>`;
 }
+function daysLeft(eta){if(!/^\d{4}-\d\d-\d\d$/.test(eta||''))return null;const[y,m,d]=eta.split('-').map(Number);const t=new Date();return Math.round((new Date(y,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)}
+function dueLabel(n){return n===null?'':n<0?`${-n} day${n===-1?'':'s'} late`:n===0?'Due today':`${n} day${n===1?'':'s'} left`}
 function adminView(){
  const list=[...A.orders].sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
+ const active=A.orders.filter(o=>sg(o.stage)<LAST);
+ const withDue=active.map(o=>({o,n:daysLeft(o.eta)})).filter(x=>x.n!==null).sort((a,b)=>a.n-b.n);
+ const late=withDue.filter(x=>x.n<0),soon=withDue.filter(x=>x.n>=0&&x.n<=7);
+ const ym=today().slice(0,7),doneMonth=A.orders.filter(o=>sg(o.stage)===LAST&&String((o.dates||{})[LAST]||'').startsWith(ym)).length;
+ const waiting=A.orders.filter(o=>sg(o.stage)===3).length;
+ const kpi=(n,l,cls='')=>`<div class="${cls}"><b>${n}</b><span>${esc(l)}</span></div>`;
+ const dueRows=withDue.filter(x=>x.n<=14).slice(0,10);
  return `<header class="band slim"><div class="wrap bar"><div><p class="brand">${esc(S.brand)} · owner</p><h1>Orders</h1></div>
-<div class="row"><button id="new" type="button">New order</button><button class="ghost" id="settings" type="button">Settings</button><button class="ghost" id="lock" type="button">Lock</button></div></div></header>
+<div class="row"><button id="new" type="button">New order</button><button class="ghost" id="settings" type="button">Settings</button><button class="ghost" id="lock" type="button">Lock</button></div></div>
+<div class="wrap kpis">${kpi(active.length,'Active orders')}${kpi(late.length,'Late',late.length?'bad':'')}${kpi(soon.length,'Due in 7 days',soon.length?'warn':'')}${kpi(waiting,'Waiting for client approval')}${kpi(doneMonth,'Delivered this month')}</div></header>
 <main class="wrap"><p id="amsg" class="msg" role="status">${esc(flash)}</p>
-<div class="pipe">${STAGES.map((s,i)=>`<div><b>${A.orders.filter(o=>sg(o.stage)===i).length}</b><span>${esc(s[0])}</span></div>`).join('')}</div>
+${dueRows.length?`<h3>Due soon</h3><ul class="due">${dueRows.map(({o,n})=>`<li class="${n<0?'bad':n<=3?'warn':''}"><span class="tag">${esc(dueLabel(n))}</span><span><b>${esc(o.name)}</b><small>${esc(STAGES[sg(o.stage)][0])} · due ${esc(fdate(o.eta))}${o.item?' · '+esc(o.item):''}</small></span><button class="sm ghost" data-edit="${esc(o.code)}" type="button">Open</button></li>`).join('')}</ul>`:''}
+<h3>Orders by stage</h3>
+<div class="pipe">${STAGES.map((s,i)=>{const c=A.orders.filter(o=>sg(o.stage)===i).length;return `<button type="button" data-stage="${i}" class="${stageFilter===i?'on':''}" aria-label="Show ${esc(s[0])} orders"><b>${c}</b><span>${esc(s[0])}</span><i style="width:${A.orders.length?Math.round(c/A.orders.length*100):0}%"></i></button>`}).join('')}</div>
 ${list.length?`<input id="q" type="search" placeholder="Search name, order or tracking no." aria-label="Search orders">
-<table class="stack"><thead><tr><th>Tracking no.</th><th>Client</th><th>Stage</th><th>Updated</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${list.map(o=>`<tr data-s="${esc([o.name,o.item,o.contact,fmt(o.code),o.code].join(' ').toLowerCase())}">
+<table class="stack"><thead><tr><th>Tracking no.</th><th>Client</th><th>Stage</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${list.map(o=>{const n=sg(o.stage)<LAST?daysLeft(o.eta):null;return `<tr data-st="${sg(o.stage)}" data-s="${esc([o.name,o.item,o.contact,fmt(o.code),o.code,o.courier,o.courierNo].join(' ').toLowerCase())}">
 <td data-l="Tracking no."><code>${esc(fmt(o.code))}</code></td><td data-l="Client">${esc(o.name)}<small>${esc(o.item||'')}</small></td>
-<td data-l="Stage">${sg(o.stage)+1}. ${esc(STAGES[sg(o.stage)][0])}</td><td data-l="Updated">${esc(fdate(o.updated))}</td>
-<td><div class="acts"><button class="sm" data-next="${esc(o.code)}" type="button" ${sg(o.stage)>=LAST?'disabled':''}>Next stage</button><button class="sm ghost" data-edit="${esc(o.code)}" type="button">Edit</button><button class="sm ghost" data-copy="${esc(o.code)}" type="button">Copy message</button></div></td></tr>`).join('')}</tbody></table>`
+<td data-l="Stage">${sg(o.stage)+1}. ${esc(STAGES[sg(o.stage)][0])}<small>Updated ${esc(fdate(o.updated))}</small></td><td data-l="Due">${o.eta?esc(fdate(o.eta)):'—'}${n!==null?`<small class="${n<0?'t-bad':n<=3?'t-warn':''}">${esc(dueLabel(n))}</small>`:''}</td>
+<td><div class="acts"><button class="sm" data-next="${esc(o.code)}" type="button" ${sg(o.stage)>=LAST?'disabled':''}>Next stage</button><button class="sm ghost" data-edit="${esc(o.code)}" type="button">Edit</button><button class="sm ghost" data-copy="${esc(o.code)}" type="button">Copy message</button></div></td></tr>`}).join('')}</tbody></table><p id="nomatch" class="muted" hidden>No orders match.</p>`
 :`<div class="empty">No orders yet. Click New order to add your first one and get its tracking number.</div>`}
 <div id="copyout"></div></main>`;
+}
+function applyFilter(){
+ const q=($('q')?.value||'').trim().toLowerCase(),qn=norm(q).toLowerCase();let shown=0;
+ root.querySelectorAll('tbody tr').forEach(tr=>{const s=tr.dataset.s;const ok=(!q||s.includes(q)||(qn&&s.includes(qn)))&&(stageFilter===null||+tr.dataset.st===stageFilter);tr.hidden=!ok;if(ok)shown++});
+ const nm=$('nomatch');if(nm)nm.hidden=shown>0;
 }
 const inp=(id,label,val,extra='')=>`<label>${label}<input id="${id}" value="${esc(val||'')}" ${extra}></label>`;
 function editView(){
@@ -161,8 +194,9 @@ ${inp('f_contact','Contact (only you see this)',o.contact,'autocomplete="off"')}
 ${inp('f_item','Order or package',o.item,'placeholder="e.g. 12x12 hardbound, 40 pages"')}
 <label>Stage<select id="f_stage">${STAGES.map((s,i)=>`<option value="${i}" ${i===sg(o.stage)?'selected':''}>${i+1}. ${esc(s[0])}</option>`).join('')}</select></label>
 ${inp('f_eta','Expected date',o.eta,'type="date"')}
-${inp('f_courier','Courier',o.courier,'placeholder="e.g. LBC, J&amp;T"')}
+${inp('f_courier','Courier',o.courier,'list="couriers" placeholder="e.g. LBC, J&amp;T Express"')}<datalist id="couriers">${COURIERS.map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist>
 ${inp('f_cno','Courier tracking no.',o.courierNo)}
+${inp('f_clink','Courier tracking link (optional)',o.courierLink,'type="url" placeholder="Leave blank to use the courier\'s own tracking page"')}
 <label class="full">Note to client<textarea id="f_note" rows="3" placeholder="Shown to the client, e.g. Layout sent to your email for approval.">${esc(o.note||'')}</textarea></label>
 <label class="full">Private notes (only you see this)<textarea id="f_priv" rows="2">${esc(o.priv||'')}</textarea></label>
 <p id="omsg" class="msg full" role="status"></p>
@@ -203,9 +237,11 @@ function checkOwnerHash(){
 }
 addEventListener('hashchange',checkOwnerHash);
 function render(){
+ if(view!=='admin')stageFilter=null;
  root.innerHTML=view==='admin'?adminView():view==='edit'?editView():view==='settings'?settingsView():view==='login'?loginView():clientView();
  if(view==='login')$('pw')?.focus();
  if(view==='edit')$('f_name')?.focus();
+ if(view==='admin'&&stageFilter!==null)applyFilter();
  if(view!=='client')scrollTo(0,0);
 }
 function say(id,t){const el=$(id);if(el)el.textContent=t}
@@ -266,10 +302,11 @@ async function login(){
 }
 function readForm(){
  const v=id=>$(id).value.trim();
- return {name:v('f_name'),contact:v('f_contact'),item:v('f_item'),stage:sg(+$('f_stage').value),eta:$('f_eta').value,courier:v('f_courier'),courierNo:v('f_cno'),note:v('f_note'),priv:v('f_priv')};
+ return {name:v('f_name'),contact:v('f_contact'),item:v('f_item'),stage:sg(+$('f_stage').value),eta:$('f_eta').value,courier:v('f_courier'),courierNo:v('f_cno'),courierLink:v('f_clink'),note:v('f_note'),priv:v('f_priv')};
 }
 async function saveOrder(){
  const f=readForm();if(!f.name){say('omsg','Add the client name.');return}
+ if(f.courierLink&&!/^https:\/\//.test(f.courierLink)){say('omsg','The courier link should start with https://');return}
  const isNew=!editing.code;
  let o=isNew?{code:newCode(),created:today(),dates:{},stage:-1}:A.orders.find(x=>x.code===editing.code);
  if(!o){say('omsg','This order no longer exists.');return}
@@ -342,15 +379,13 @@ root.addEventListener('click',e=>{
  else if(id==='del')delOrder();
  else if(id==='bcopy')copyBackup();
  else if(id==='rbtn')restore();
+ else if(id==='ccopy'){const t=b.dataset.no;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied!'},()=>{})}
+ else if(b.dataset.stage!==undefined){stageFilter=stageFilter===+b.dataset.stage?null:+b.dataset.stage;applyFilter();root.querySelectorAll('[data-stage]').forEach(x=>x.classList.toggle('on',+x.dataset.stage===stageFilter))}
  else if(b.dataset.next)nextStage(b.dataset.next);
  else if(b.dataset.edit){editing=A.orders.find(o=>o.code===b.dataset.edit)||{};delArm=false;view='edit';render()}
  else if(b.dataset.copy)copyMsg(b.dataset.copy);
 });
-root.addEventListener('input',e=>{
- if(e.target.id!=='q')return;
- const q=e.target.value.trim().toLowerCase(),qn=norm(q).toLowerCase();
- root.querySelectorAll('tbody tr').forEach(tr=>{const s=tr.dataset.s;tr.hidden=!!q&&!s.includes(q)&&!(qn&&s.includes(qn))});
-});
+root.addEventListener('input',e=>{if(e.target.id==='q')applyFilter()});
 
 render();
 loaded.then(()=>checkOwnerHash()).catch(()=>{});
