@@ -122,7 +122,7 @@ function clientView(){
 <form id="look" class="look"><label for="code" class="sr">Tracking number</label><input id="code" autocomplete="off" spellcheck="false" placeholder="PB-XXXX-XXXX"><button type="submit">Track</button></form>
 <p id="lookmsg" class="msg" role="status"></p></div>${BOOK}</div></header>
 <main class="wrap" id="result">${steps(null)}</main>
-<footer class="wrap foot"><span>${esc(S.brand)}</span><button class="link" id="toAdmin" type="button">Owner login</button></footer>`;
+<footer class="wrap foot"><span>${esc(S.brand)}</span>${isOwnerDevice()?'<button class="link" id="toAdmin" type="button">Owner login</button>':''}</footer>`;
 }
 function loginView(){
  const first=!S.admin;
@@ -192,6 +192,16 @@ ${inp('s_repo','GitHub repository',A.repo,'required autocomplete="off"')}
 <div class="row full"><button type="button" class="danger" id="rbtn">Replace all orders with this backup</button></div>
 <div id="bout" class="full"></div></div></main>`;
 }
+// The Owner login button only shows on devices that opened the page once with #owner at the end of the link.
+function isOwnerDevice(){try{return localStorage.getItem('pbt-owner')==='1'}catch(e){return false}}
+function checkOwnerHash(){
+ if(location.hash!=='#owner')return false;
+ try{localStorage.setItem('pbt-owner','1')}catch(e){}
+ history.replaceState(null,'',location.pathname+location.search);
+ if(!A){view='login';render()}
+ return true;
+}
+addEventListener('hashchange',checkOwnerHash);
 function render(){
  root.innerHTML=view==='admin'?adminView():view==='edit'?editView():view==='settings'?settingsView():view==='login'?loginView():clientView();
  if(view==='login')$('pw')?.focus();
@@ -343,6 +353,7 @@ root.addEventListener('input',e=>{
 });
 
 render();
+loaded.then(()=>checkOwnerHash()).catch(()=>{});
 loaded.then(async()=>{
  try{const s=JSON.parse(sessionStorage.getItem('pbt')||'null');
   if(s&&s.k&&S.admin){await unlockWith(unb64(s.k));view='admin';render()}
