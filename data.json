@@ -4,18 +4,14 @@
  "brand": "Photobook Tracker",
  "link": "https://primophotobook.github.io/photobook-tracker/",
  "admin": {
-  "iv": "moEtTgNyrCnsvRon",
-  "ct": "Hcfr/v+8zzHaoQ6SbAhXwdRUQ6Fi8uIeul8wgq1iCpE9gcxn8wgD4/kbLduYrG3ZuNWu+AYGjmxRKqJ1Pi9TtAyO7bbv+jOumjj0X/p3HnTTRwuGKB5Za8j6QLYAgI5pCFuIgSXoooZ/rp9VGLIcJlrpXVx0V2FL5m8p62iFkEpaj99bwYDoetiE5h8GDSlscanOAV2tWiXbZxEteWRWJpvRHQ8SvUZlRgpOfU6gHt0xagNVo+4MxFip7AfGMgfgiquDgl4Dwyg0TS0KBINxkAHieeoXsm9yP/bxP7YBijPQhyGBPO5hoxfCdCIZF8hrE1rIELSKd/tyZlTi8doC0S3M192GASB1BMGlC/39zjBemp4faCzWGoLin3FzQTCGGmNTB0KrxyeqPni52F3pePgNjtEGR74UI3H7AJliJImbTvo9HfUXPBZgHHfGNk1SnRvfKULXI0ofWBT8kD2i7wEVUi7XSWOGRAhJkPJUbhYFahBEpkCKHq8DTYJC5r+PEKok5378k3vCF+0frxxAi+fCXoeaSagzELw5m3w/gxCLo5COiuRX5kJsz+PrfADoHph9aZuaq4gRUHTW1jhmYU20N7352bA0IXRo3DpukTZ3QZRjcBWI5L0Ep+QYzciKsyJjxZ4D4Jv48783jS68He2vPezO51ORCY5NnColwCImO4ZRDyUwzOXehEqNvDeIlNrIugGq9emrMKBaMer6IzmJ7Q2dMne5s/n0myl4hVSYaypnwohICm2d1zBw0WC8VqoEA3zvqIz1Xpcy7Cxw0ylEqltK8eDXj7NmM3LbdbDmXqmChW7xAWEfsqk1hS1AS5WaJuwSiS0XjeDwxNvWx8m/1XWQj9owp8hXyjPirMHAgwBBzmDzVmC1T/AffMm6b+6yGj7hzsg5tvsUMY3KXdSxSZOtJmVmYV9CHZUqSVlH6ccXb9OaYIeCADnGQAykOQ=="
+  "iv": "TW0oFCa5FimJ+h7D",
+  "ct": "jvbCavCmM+cPlZKwzNJInJ8ASWtbpzp20lrvilfaGZv7yhwwcu5vqkhl3T6JNZfPao5hbNwPBXDmjU3JVbpTmpCP6gVhn3uGonFuTIQbJHc4F3jBS44+eu9hDpGUxKymgVS7t5/c/tpoGZkhXYCd2GWeuGg44d3HJnyOfVSJ+M0/biA6qvkdlUX4IgHCB2D1xwJ/Qa5hltsrAGH0mTzVmvBZvFxyvWNVvolvz9Be6qFwGJSmyKF6LNV5uZLIRe1jgH5PgabXOK+eTg1C9H6aYgmJ54q9ddMiNWyG20S73hwTREFmKRpACAoRVWUltUPy6zAZb9jFMgGzbqvSH7CF7JVK2mjw2mhct9mnpb3oL7PR8ciunFnMrHpWiS6R273JesN5NtvcUM5/KyuBBWunHuN1KuKbakFmzjPMAwuYK+g9qQEVMnok3/YgUWyAvdfuy0yezqP2JlgicJReU2kaaZU7oDjFtnn7XVIeZy7cu6E8huyuJALFOWbO3qGJyzU8PF3dEno6ytt1oEiKxoRyJHUOzYY5mKrt2oHo4rhZ+2FRWRBvt6MZUxHqUO9dMmXjnuH9Qka0UK74HXTFCVsa01Xydyxo1A=="
  },
  "recs": {
-  "4756f2ddf8a10c061e1636bf69c798ea": {
-   "iv": "UKA2P+lTAPNX80DX",
-   "ct": "IgIeq5D2diEPf8bmGpE59Ib4BwT1KVZcTp7YKSrnVdoU2JQXkfKzy5/8MFSvUSRe1kdOGdKGYRtvAYn+oleXnCFP368JgiKJVYrcwXUgX+Re9beo/jdsW9l4b2erB+u8Vf4O7XsJedDPz21h+9LV2EcPmytJxEQk1FQvzSdP6PkG6z+0Qz3hk4l4K5ROmoV4eLmc4+B81wT1Bt/S8l4ZtzcGvQt16bYaJTeAW6AMJZC0W11ZJThGaOvQIV9LhuoPLhm1Psopqq48tsjAlGN/"
-  },
   "d874af3207a914b07708dce82ae575ae": {
    "iv": "gMPYCBg0y0jnzI57",
    "ct": "bDApxa8j7yoaj1w4mLgfiXqdENO78eie3XGDkxGXVbEOSxcaV2OncfjmGxbRCtA7fuca4EsAAiz5lnr7ymHRCctkrkfE/Gv+KCmTbDqdqXM5LNCnJx2Uk4B9Oes0Bn7hcrCaRd2lWuaN+T3wyAoQLZnql7rz2WKgcVCMC3rNZdM5Qj5shsshVaaEBRQ+93fNkvwuhDp8ijiIukqFBboLN8PuV/TCFwBr7Oc+qHuoOqLfN/1Cu/LzmXo5IQC6MXEVWSzMlCbr1MKiVc94m4OZbo/mpk3l86Kxa39evQ=="
   }
  },
- "updated": "2026-12-19T06:34:07.273Z"
+ "updated": "2026-12-19T06:34:15.120Z"
 }
