@@ -1,1 +1,12 @@
-{"v":1,"salt":"78de46534be57dc47f8256d3","brand":"Photobook Tracker","link":"","admin":null,"recs":{}}
+{
+ "v": 1,
+ "salt": "78de46534be57dc47f8256d3",
+ "brand": "Photobook Tracker",
+ "link": "https://primophotobook.github.io/photobook-tracker/",
+ "admin": {
+  "iv": "RVu0XoGYeuZ6F3Pw",
+  "ct": "YbntVjJFLNxsXRyGcarVROB8m9as2OD+MSZc3BmiqKemImJV1Njkc+dgWxr1JAjkimXSLRYUL4xFx3BIuSWViV3GgaeEs4+q0p38Pv2LEJ5KrmsdkcNZguPkKgjKo0+PHZVxFwNdmnPR6vJ7jG03DVJDWRWHybcu+Ycx29rjC/QqbfuCLa1imeKDPYWU4dM1wG1eYkfbgKjdUU3ixRQaj2OJ867n+tG4+3fJblxNpA=="
+ },
+ "recs": {},
+ "updated": "2026-12-19T03:09:13.456Z"
+}
